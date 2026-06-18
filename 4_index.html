@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generator Fuel — Santhiya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#14161A; --panel:#1D2127; --panel-2:#23282F; --line:#2E343D;
+    --amber:#F2A33C; --amber-dim:#8A5F25; --ok:#5BBF7A; --warn:#E0584F;
+    --text:#E8E4DC; --muted:#8A8F98;
+    --mono:'IBM Plex Mono',monospace; --sans:'IBM Plex Sans Thai',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5}
+  .wrap{max-width:1100px;margin:0 auto;padding:20px}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:16px;border-bottom:2px solid var(--amber);padding-bottom:14px}
+  .brand h1{font-size:19px;font-weight:700}.brand h1 span{color:var(--amber)}
+  .brand p{color:var(--muted);font-size:12px;margin-top:2px}
+  .src-badge{margin-left:auto;font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:4px;border:1px solid var(--line);color:var(--muted)}
+  .src-badge.demo{border-color:var(--amber-dim);color:var(--amber)}
+  nav{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{font-size:13px;font-weight:600;padding:9px 18px;border-radius:6px;cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+  .tab:hover{color:var(--text);border-color:var(--amber-dim)}
+  .tab.active{background:var(--amber);border-color:var(--amber);color:#1A1408}
+  .tab:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+  .view{display:none}.view.active{display:block}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;margin-bottom:14px}
+  .panel h2{font-size:15px;font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+  .panel h2::before{content:'';width:8px;height:8px;background:var(--amber);border-radius:2px}
+  .panel .sub{font-size:12px;color:var(--muted);font-weight:400;margin-left:auto}
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}
+  label{font-size:12px;color:var(--muted)}
+  input,select,textarea{font-family:var(--sans);font-size:14px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--amber)}
+  input[type=time],input[type=date],input[type=number]{font-family:var(--mono)}
+  textarea{font-family:var(--mono);font-size:12px;resize:vertical;min-height:120px;white-space:pre}
+
+  .seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:4px}
+  .seg button{font-family:var(--sans);font-size:12px;font-weight:600;padding:7px 14px;border:none;background:transparent;color:var(--muted);cursor:pointer}
+  .seg button.on{background:var(--amber);color:#1A1408}
+
+  .preview{margin-top:16px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-family:var(--mono);font-size:13px;display:none}
+  .preview.show{display:block}
+  .preview .pv-row{display:flex;justify-content:space-between;padding:3px 0}
+  .preview .pv-row .v{color:var(--amber);font-weight:600}
+  .preview .warn{color:var(--warn)}.preview .ok{color:var(--ok)}
+  .btn{font-family:var(--sans);font-size:14px;font-weight:600;padding:12px 24px;border-radius:6px;border:none;cursor:pointer;margin-top:16px}
+  .btn-primary{background:var(--amber);color:#1A1408}.btn-primary:hover{filter:brightness(1.08)}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .legend{font-size:12px;color:var(--muted);line-height:1.9;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-bottom:12px}
+  .legend code{font-family:var(--mono);color:var(--amber)}
+  .imp-tbl{font-size:12px;margin-top:12px;max-height:240px;overflow:auto}
+  .imp-tbl td.bad{color:var(--warn)}
+  .imp-note{font-size:12px;margin-top:8px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ok);color:#06210F;font-weight:600;padding:12px 22px;border-radius:8px;transition:.3s;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.err{background:var(--warn);color:#2A0A08}
+
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px;align-items:center}
+  .chip{font-family:var(--mono);font-size:12px;padding:6px 14px;border-radius:4px;cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+  .chip:hover{border-color:var(--amber-dim);color:var(--text)}
+  .chip.active{background:var(--amber);border-color:var(--amber);color:#1A1408;font-weight:600}
+  select.msel{margin-left:auto;font-family:var(--mono);font-size:12px;width:auto}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--amber)}
+  .kpi .label{color:var(--muted);font-size:12px;margin-bottom:6px}
+  .kpi .value{font-family:var(--mono);font-size:25px;font-weight:600;color:var(--amber)}
+  .kpi .unit{font-size:13px;color:var(--muted);margin-left:4px;font-family:var(--sans)}
+  .grid{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin-bottom:0}
+  .chart-box{height:230px;position:relative}
+  .stick{margin-bottom:16px}.stick:last-child{margin-bottom:0}
+  .stick .top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;gap:8px}
+  .stick .top .m{font-family:var(--mono);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stick .top .r{font-family:var(--mono);white-space:nowrap}
+  .stick .top .r.bad{color:var(--warn)}.stick .top .r.good{color:var(--ok)}
+  .track{position:relative;height:14px;background:var(--panel-2);border:1px solid var(--line);border-radius:3px}
+  .band{position:absolute;top:0;bottom:0;background:rgba(91,191,122,.16);border-left:1px solid rgba(91,191,122,.45);border-right:1px solid rgba(91,191,122,.45)}
+  .needle{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:2px;background:var(--amber)}
+  .needle.bad{background:var(--warn)}
+  .track-scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px}
+  .stick .note{font-size:11px;color:var(--warn);margin-top:3px}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+  th{color:var(--muted);font-weight:500;text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px}
+  td{padding:9px 12px;border-bottom:1px solid var(--line)}
+  tr:last-child td{border-bottom:none}
+  .num{font-family:var(--mono);text-align:right}
+  td.cost{color:var(--amber);font-weight:600}
+  .tag{font-size:11px;padding:2px 8px;border-radius:3px;font-family:var(--mono)}
+  .tag.outage{background:rgba(242,163,60,.12);color:var(--amber)}
+  .tag.test{background:rgba(138,143,152,.15);color:var(--muted)}
+  .rate-ok{color:var(--ok)}.rate-bad{color:var(--warn);font-weight:600}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+  footer{color:var(--muted);font-size:11px;margin-top:16px;text-align:center;font-family:var(--mono)}
+
+  .report-toolbar{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+  .report-sheet{background:#fff;color:#1a1a1a;border-radius:8px;padding:32px 36px;font-size:13px}
+  .report-sheet *{color:inherit}
+  .rs-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a1a1a;padding-bottom:14px;margin-bottom:18px}
+  .rs-head h1{font-size:20px;font-weight:700}
+  .rs-head .meta{text-align:right;font-size:12px;color:#555;font-family:var(--mono)}
+  .rs-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .rs-card{border:1px solid #ddd;border-radius:6px;padding:12px 14px}
+  .rs-card .l{font-size:11px;color:#666}
+  .rs-card .v{font-family:var(--mono);font-size:20px;font-weight:600;color:#B97411;margin-top:4px}
+  .report-sheet table{color:#1a1a1a}
+  .report-sheet th{color:#555;border-bottom:1.5px solid #1a1a1a}
+  .report-sheet td{border-bottom:1px solid #e3e3e3}
+  .report-sheet td.cost{color:#B97411}
+  .rs-foot{margin-top:24px;font-size:12px;color:#555}
+  .sign{margin-top:40px;text-align:center;width:200px}
+  .sign .line{border-top:1px solid #1a1a1a;margin-bottom:6px}
+
+  @media (max-width:820px){
+    .form-grid,.kpis,.rs-sum{grid-template-columns:repeat(2,1fr)}
+    .grid{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+  @media print{
+    @page{size:A4;margin:14mm}
+    body{background:#fff}.wrap{max-width:none;padding:0}
+    header,nav,.report-toolbar,.src-badge,footer{display:none!important}
+    .view{display:none!important}#view-report{display:block!important}
+    .report-sheet{border:none;border-radius:0;padding:0;font-size:12px}
+    .rs-card{border-color:#bbb}tr{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>⛽ GENERATOR FUEL <span>LOG</span></h1>
+      <p>บันทึก / รายงาน / แดชบอร์ด — Santhiya Collection</p>
+    </div>
+    <div class="src-badge" id="srcBadge">DEMO DATA</div>
+  </header>
+
+  <nav>
+    <button class="tab active" data-view="form">📝 กรอกข้อมูล</button>
+    <button class="tab" data-view="report">🖨 รายงาน</button>
+    <button class="tab" data-view="dash">📊 แดชบอร์ด</button>
+  </nav>
+
+  <!-- ============ FORM ============ -->
+  <section class="view active" id="view-form">
+    <div class="panel">
+      <h2>บันทึกการรันเครื่องกำเนิดไฟฟ้า <span class="sub">กรอกย้อนหลังได้ — เลือกวันที่ใดก็ได้</span></h2>
+      <div class="form-grid">
+        <div class="field"><label for="f-machine">เครื่อง</label><select id="f-machine"></select></div>
+        <div class="field"><label for="f-date">วันที่</label><input type="date" id="f-date"></div>
+
+        <div class="field full">
+          <label>ระยะเวลาการรัน</label>
+          <div class="seg" id="modeSeg">
+            <button data-mode="dur" class="on">ระบุระยะเวลา (ชม.:นาที)</button>
+            <button data-mode="clock">เวลานาฬิกา เริ่ม-จบ</button>
+          </div>
+        </div>
+
+        <div class="field" id="durBox">
+          <label>ระยะเวลา (เช่น ไฟดับ 8 ชม. 17 นาที)</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="number" id="f-durH" min="0" placeholder="ชม." style="flex:1">
+            <span style="color:var(--muted)">:</span>
+            <input type="number" id="f-durM" min="0" max="59" placeholder="นาที" style="flex:1">
+          </div>
+        </div>
+        <div class="field" id="clockBox" style="display:none">
+          <label>เวลาเริ่ม → จบ</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="time" id="f-start" style="flex:1">
+            <span style="color:var(--muted)">→</span>
+            <input type="time" id="f-end" style="flex:1">
+          </div>
+        </div>
+
+        <div class="field"><label for="f-liters">ลิตรที่เติม (เติมเต็มถัง)</label><input type="number" id="f-liters" min="0" step="0.1" placeholder="เช่น 810"></div>
+        <div class="field"><label for="f-price">ราคา/ลิตร (บาท)</label><input type="number" id="f-price" min="0" step="0.01"></div>
+
+        <div class="field">
+          <label for="f-cause">สาเหตุ</label>
+          <select id="f-cause"><option value="ไฟดับ">ไฟดับ</option><option value="ทดสอบ">ทดสอบเครื่อง</option><option value="บำรุงรักษา">บำรุงรักษา</option><option value="อื่นๆ">อื่นๆ</option></select>
+        </div>
+        <div class="field"><label for="f-recorder">ผู้บันทึก</label><input type="text" id="f-recorder" placeholder="ชื่อผู้บันทึก"></div>
+      </div>
+      <div class="preview" id="preview"></div>
+      <button class="btn btn-primary" id="submitBtn">💾 บันทึกลงระบบ</button>
+    </div>
+
+    <!-- IMPORT -->
+    <div class="panel">
+      <h2>นำเข้าจาก Excel (ย้อนหลังหลายรายการ) <span class="sub">วางตารางจาก Excel ได้เลย</span></h2>
+      <div class="legend" id="impLegend"></div>
+      <div class="field full">
+        <label>วางข้อมูล — 1 แถวต่อ 1 รายการ คั่นด้วย Tab หรือ comma<br>
+          ลำดับคอลัมน์: <code>วันที่ | เครื่อง | ลิตร | ระยะเวลา | ราคา/ลิตร | สาเหตุ | ผู้บันทึก</code></label>
+        <textarea id="impText" placeholder="16/06/2026	G1	810	8:17	38.8	ไฟดับ	ทีมวิศวกรรม
+16/06/2026	G2	210	8:17	38.8	ไฟดับ	ทีมวิศวกรรม"></textarea>
+      </div>
+      <button class="btn btn-primary" id="impPreviewBtn" style="background:transparent;border:1px solid var(--line);color:var(--text)">ตรวจสอบข้อมูล</button>
+      <div id="impResult"></div>
+    </div>
+  </section>
+
+  <!-- ============ REPORT ============ -->
+  <section class="view" id="view-report">
+    <div class="report-toolbar">
+      <div id="rpMachine"></div>
+      <select class="msel" id="rpMonth" aria-label="เลือกเดือน" style="margin-left:auto"></select>
+      <button class="btn btn-primary" style="margin:0" onclick="window.print()">🖨 พิมพ์ / บันทึก PDF</button>
+    </div>
+    <div class="report-sheet" id="reportSheet"></div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="view" id="view-dash">
+    <div class="filters">
+      <div id="machineChips"></div>
+      <select class="msel" id="monthSel" aria-label="เลือกเดือน"></select>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">ต้นทุนรวม</div><div class="value" id="kCost">–</div></div>
+      <div class="kpi"><div class="label">น้ำมันที่ใช้</div><div class="value" id="kLiters">–</div></div>
+      <div class="kpi"><div class="label">ชั่วโมงที่รันรวม</div><div class="value" id="kHours">–</div></div>
+      <div class="kpi"><div class="label">จำนวนครั้งที่รัน</div><div class="value" id="kCount">–</div></div>
+    </div>
+    <div class="grid">
+      <div class="panel"><h2>แนวโน้มรายเดือน — ลิตร & ต้นทุน</h2><div class="chart-box"><canvas id="trendChart"></canvas></div></div>
+      <div class="panel"><h2>อัตราสิ้นเปลืองรายเครื่อง (ลิตร/ชม.)</h2><div id="sticks"></div></div>
+    </div>
+    <div class="panel">
+      <h2>ประวัติการรัน</h2>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>วันที่</th><th>เครื่อง</th><th>เวลา/ระยะ</th><th class="num">ชม.</th><th class="num">ลิตร</th><th class="num">บาท</th><th class="num">ล./ชม.</th><th>สาเหตุ</th><th>ผู้บันทึก</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+    </div>
+    <footer id="foot"></footer>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== CONFIG: ใส่ URL + KEY ของ WebApp API (เว้นว่าง = DEMO) ===== */
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbw9e5tH5OhJrKvM6nwARL2h5GcqlIoaKsGhzf6xrsBHVFm6orP1PfwBl-vkEB54NKkEAg/exec';
+const API_KEY = 'santhiya2026';
+
+/* ===== ข้อมูลจริงเริ่มต้น (เครื่อง 6 ตัว + เหตุการณ์ 16/06/2026) ===== */
+const DEMO_PRICE = 38.8;
+const DEMO_MACHINES = [
+  {code:'G1',name:'เครื่องใหญ่ 1,000 kVA (เมนเกต)',min:80,max:120},
+  {code:'G2',name:'เครื่อง 630 kVA (อาคารหม้อแปลง)',min:18,max:40},
+  {code:'G3',name:'เครื่อง 650 kVA (อาคารหม้อแปลง)',min:16,max:40},
+  {code:'G4',name:'Generator 300 kVA (แหลมใหญ่)',min:10,max:35},
+  {code:'G5',name:'เครื่องเล็ก 15 kW (แคมป์/สบายใจ)',min:2.5,max:7},
+  {code:'G6',name:'เครื่องเล็ก 10 kW เบนซิน (แคมป์/สบายใจ)',min:1.5,max:5}
+];
+const DEMO_RECORDS = [
+  ev('16/06/2026','G1',8.28,810,38.8,31428,97.83),
+  ev('16/06/2026','G2',8.28,210,38.8, 8148,25.36),
+  ev('16/06/2026','G3',8.28,180,38.8, 6984,21.74)
+];
+function ev(date,m,hrs,L,price,cost,rate){
+  return {'วันที่':date,'เครื่อง':m,'เวลาเริ่ม':'','เวลาจบ':'','ชั่วโมงที่รัน':hrs,
+    'ลิตรที่เติม':L,'ราคา/ลิตร':price,'ต้นทุนรวม (บาท)':cost,'ลิตร/ชม.':rate,
+    'สาเหตุ':'ไฟดับ','ผู้บันทึก':'ทีมวิศวกรรม'};
+}
+
+let DATA=[], PRICE=DEMO_PRICE, MACHINES=[], LIVE=false;
+let dMachine='ALL', dMonth='ALL', rMachine='ALL', rMonth='ALL', trendChart=null, entryMode='dur';
+const THB=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:0});
+const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function rangeOf(c){ const m=MACHINES.find(x=>x.code===c); return m?{min:m.min,max:m.max}:{min:0,max:999}; }
+function nameOf(c){ const m=MACHINES.find(x=>x.code===c); return m?m.name:c; }
+function monthKey(r){ const p=String(r['วันที่']).split('/'); return p[2]+'-'+p[1]; }
+function monthLabel(k){ const [y,m]=k.split('-'); return TH_M[+m-1]+' '+(+y+543).toString().slice(-2); }
+function fmtTime(v){ if(typeof v==='string'&&v.length<=5) return v; const t=new Date(v); return isNaN(t)?String(v):String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'); }
+function durLabel(h){ const H=Math.floor(h), M=Math.round((h-H)*60); return (M===60)?(H+1)+':00':H+':'+String(M).padStart(2,'0'); }
+function timeCell(x){ return (x['เวลาเริ่ม']&&x['เวลาจบ']) ? fmtTime(x['เวลาเริ่ม'])+'–'+fmtTime(x['เวลาจบ']) : durLabel(+x['ชั่วโมงที่รัน'])+' ชม.'; }
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  t.classList.add('active'); document.getElementById('view-'+t.dataset.view).classList.add('active');
+});
+function toast(msg,isErr){ const el=document.getElementById('toast'); el.textContent=msg; el.className='toast show'+(isErr?' err':''); setTimeout(()=>el.className='toast'+(isErr?' err':''),3600); }
+
+async function init(){
+  if(GAS_URL && API_KEY){
+    try{
+      const res=await fetch(GAS_URL+'?key='+encodeURIComponent(API_KEY));
+      const j=await res.json();
+      if(j.records){ DATA=j.records; PRICE=j.price||DEMO_PRICE; MACHINES=j.machines||DEMO_MACHINES; LIVE=true;
+        const b=document.getElementById('srcBadge'); b.textContent='LIVE • GOOGLE SHEETS'; b.classList.remove('demo'); }
+      else throw 0;
+    }catch(e){ fallbackDemo('DEMO (เชื่อมต่อไม่สำเร็จ)'); }
+  }else fallbackDemo();
+  document.getElementById('f-price').value=PRICE;
+  buildMachineSelect(); setToday(); buildLegend();
+  buildDashFilters(); buildReportFilters(); renderDash(); renderReport();
+  document.getElementById('foot').textContent='อัปเดต: '+new Date().toLocaleString('th-TH')+' • ต้นทุนคำนวณจากลิตรที่เติมจริง (วิธีเติมเต็มถัง)';
+}
+function fallbackDemo(label){ DATA=DEMO_RECORDS.slice(); PRICE=DEMO_PRICE; MACHINES=DEMO_MACHINES;
+  const b=document.getElementById('srcBadge'); b.classList.add('demo'); if(label) b.textContent=label; }
+
+/* ===== FORM ===== */
+function buildMachineSelect(){ document.getElementById('f-machine').innerHTML=MACHINES.map(m=>`<option value="${m.code}">${m.code} — ${m.name}</option>`).join(''); }
+function setToday(){ const t=new Date(); document.getElementById('f-date').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+function buildLegend(){ document.getElementById('impLegend').innerHTML='รหัสเครื่อง: '+MACHINES.map(m=>`<code>${m.code}</code> = ${m.name}`).join(' &nbsp;•&nbsp; '); }
+
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{
+  entryMode=b.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+  document.getElementById('durBox').style.display = entryMode==='dur'?'':'none';
+  document.getElementById('clockBox').style.display = entryMode==='clock'?'':'none';
+  updatePreview();
+});
+['f-machine','f-durH','f-durM','f-start','f-end','f-liters','f-price'].forEach(id=>document.getElementById(id).addEventListener('input',updatePreview));
+
+function currentHours(){
+  if(entryMode==='dur'){
+    const H=Number(document.getElementById('f-durH').value)||0, M=Number(document.getElementById('f-durM').value)||0;
+    return Math.round((H+M/60)*100)/100;
+  }
+  const st=document.getElementById('f-start').value, en=document.getElementById('f-end').value;
+  if(!st||!en) return 0;
+  const s=st.split(':'), e=en.split(':'); let mins=(+e[0]*60+ +e[1])-(+s[0]*60+ +s[1]); if(mins<=0) mins+=1440;
+  return Math.round(mins/60*100)/100;
+}
+function updatePreview(){
+  const m=document.getElementById('f-machine').value, L=Number(document.getElementById('f-liters').value);
+  const price=Number(document.getElementById('f-price').value)||PRICE, hrs=currentHours();
+  const pv=document.getElementById('preview');
+  if(!m||!(L>0)||!(hrs>0)){ pv.className='preview'; return; }
+  const cost=Math.round(L*price*100)/100, rate=Math.round(L/hrs*100)/100, rg=rangeOf(m), bad=rate<rg.min||rate>rg.max;
+  pv.className='preview show';
+  pv.innerHTML=`<div class="pv-row"><span>ระยะเวลา</span><span class="v">${durLabel(hrs)} ชม. (${hrs})</span></div>`+
+    `<div class="pv-row"><span>ต้นทุน (${L} ล. × ${price} ฿)</span><span class="v">${THB(cost)} บาท</span></div>`+
+    `<div class="pv-row"><span>อัตราสิ้นเปลือง</span><span class="${bad?'warn':'ok'}">${rate} ล./ชม. ${bad?'⚠ ผิดปกติ (ปกติ '+rg.min+'–'+rg.max+')':'✓ ปกติ'}</span></div>`;
+}
+
+document.getElementById('submitBtn').onclick=async function(){
+  const m=document.getElementById('f-machine').value, hrs=currentHours();
+  const L=Number(document.getElementById('f-liters').value), price=Number(document.getElementById('f-price').value)||PRICE;
+  const rec={ machine:m, date:document.getElementById('f-date').value, hours:hrs,
+    start: entryMode==='clock'?document.getElementById('f-start').value:'',
+    end:   entryMode==='clock'?document.getElementById('f-end').value:'',
+    liters:L, price:price, cause:document.getElementById('f-cause').value, recorder:document.getElementById('f-recorder').value };
+  if(!m||!rec.date||!(L>0)||!(hrs>0)) return toast('กรอกให้ครบ: เครื่อง / วันที่ / ระยะเวลา / ลิตร',true);
+  this.disabled=true; this.textContent='กำลังบันทึก…';
+  if(LIVE){
+    try{
+      const res=await fetch(GAS_URL,{method:'POST',body:new URLSearchParams({...rec,key:API_KEY})});
+      const j=await res.json(); if(!j.ok) throw new Error(j.error||'บันทึกไม่สำเร็จ');
+      appendLocal(rec); toast('✅ บันทึก '+m+' แล้ว'+(j.record&&j.record.abnormal?' (⚠ อัตราผิดปกติ)':''));
+    }catch(e){ this.disabled=false; this.textContent='💾 บันทึกลงระบบ'; return toast('❌ '+e.message,true); }
+  }else{ appendLocal(rec); toast('บันทึกในตัวอย่างแล้ว (DEMO — ยังไม่เขียนชีตจริง)'); }
+  resetForm(); this.disabled=false; this.textContent='💾 บันทึกลงระบบ';
+  refreshAll();
+};
+function appendLocal(rec){
+  const L=Number(rec.liters), hrs=Number(rec.hours), price=Number(rec.price);
+  const [y,mo,da]=rec.date.split('-');
+  DATA.push({'วันที่':`${da}/${mo}/${y}`,'เครื่อง':rec.machine,'เวลาเริ่ม':rec.start||'','เวลาจบ':rec.end||'',
+    'ชั่วโมงที่รัน':hrs,'ลิตรที่เติม':L,'ราคา/ลิตร':price,'ต้นทุนรวม (บาท)':+(L*price).toFixed(2),
+    'ลิตร/ชม.':+(L/hrs).toFixed(2),'สาเหตุ':rec.cause,'ผู้บันทึก':rec.recorder||'-'});
+}
+function resetForm(){ ['f-liters','f-durH','f-durM','f-start','f-end','f-recorder'].forEach(id=>document.getElementById(id).value=''); document.getElementById('preview').className='preview'; }
+function refreshAll(){ buildDashFilters(); buildReportFilters(); renderDash(); renderReport(); }
+
+/* ===== IMPORT จาก Excel ===== */
+function parseImport(text){
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const out=[];
+  lines.forEach(line=>{
+    if(/วันที่|เครื่อง|date/i.test(line)) return; // ข้าม header
+    const c=line.split(/\t|,/).map(s=>s.trim());
+    if(c.length<4) { out.push({err:'คอลัมน์ไม่ครบ',raw:line}); return; }
+    const [date,machine,liters,dur,price,cause,recorder]=c;
+    let hours;
+    if(String(dur).indexOf(':')>=0){ const [h,mi]=dur.split(':'); hours=Math.round(((+h)+(+mi)/60)*100)/100; }
+    else hours=Number(dur);
+    const mc=MACHINES.find(x=>x.code===String(machine).toUpperCase());
+    const o={ date, machine:String(machine).toUpperCase(), liters:Number(liters), hours,
+      price: price?Number(price):PRICE, cause:cause||'ไฟดับ', recorder:recorder||'-' };
+    if(!mc) o.err='ไม่รู้จักเครื่อง '+machine;
+    else if(!(o.liters>0)) o.err='ลิตรไม่ถูกต้อง';
+    else if(!(hours>0)) o.err='ระยะเวลาไม่ถูกต้อง';
+    out.push(o);
+  });
+  return out;
+}
+document.getElementById('impPreviewBtn').onclick=()=>{
+  const rows=parseImport(document.getElementById('impText').value);
+  if(!rows.length){ document.getElementById('impResult').innerHTML='<div class="imp-note" style="color:var(--warn)">ไม่พบข้อมูล</div>'; return; }
+  const good=rows.filter(r=>!r.err), bad=rows.filter(r=>r.err);
+  let html='<div class="tbl-wrap imp-tbl"><table><thead><tr><th>วันที่</th><th>เครื่อง</th><th class="num">ลิตร</th><th class="num">ชม.</th><th class="num">ราคา</th><th class="num">ต้นทุน</th><th class="num">ล./ชม.</th><th>สถานะ</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    if(r.err){ html+=`<tr><td colspan="7" class="bad">${r.raw||(r.date+' '+r.machine)}</td><td class="bad">✖ ${r.err}</td></tr>`; return; }
+    const cost=Math.round(r.liters*r.price*100)/100, rate=Math.round(r.liters/r.hours*100)/100;
+    const rg=rangeOf(r.machine), warn=rate<rg.min||rate>rg.max;
+    html+=`<tr><td>${r.date}</td><td>${r.machine}</td><td class="num">${r.liters}</td><td class="num">${r.hours}</td><td class="num">${r.price}</td><td class="num cost">${THB(cost)}</td><td class="num ${warn?'rate-bad':'rate-ok'}">${rate}${warn?' ⚠':''}</td><td class="rate-ok">✓ พร้อม</td></tr>`;
+  });
+  html+='</tbody></table></div>';
+  html+=`<div class="imp-note">พร้อมนำเข้า <b>${good.length}</b> รายการ`+(bad.length?` • มีปัญหา <b style="color:var(--warn)">${bad.length}</b> รายการ (จะถูกข้าม)`:'')+`</div>`;
+  if(good.length) html+=`<button class="btn btn-primary" id="impGoBtn">⬆ นำเข้า ${good.length} รายการ</button>`;
+  document.getElementById('impResult').innerHTML=html;
+  if(good.length) document.getElementById('impGoBtn').onclick=()=>doImport(good);
+};
+async function doImport(rows){
+  const btn=document.getElementById('impGoBtn'); btn.disabled=true; btn.textContent='กำลังนำเข้า…';
+  if(LIVE){
+    try{
+      const res=await fetch(GAS_URL,{method:'POST',body:new URLSearchParams({key:API_KEY,rows:JSON.stringify(rows)})});
+      const j=await res.json(); if(!j.ok) throw new Error(j.error||'นำเข้าไม่สำเร็จ');
+      rows.forEach(addImportedLocal);
+      toast('✅ นำเข้า '+j.imported+' รายการแล้ว'+(j.errors&&j.errors.length?' ('+j.errors.length+' รายการมีปัญหา)':''));
+    }catch(e){ btn.disabled=false; btn.textContent='⬆ ลองใหม่'; return toast('❌ '+e.message,true); }
+  }else{ rows.forEach(addImportedLocal); toast('นำเข้า '+rows.length+' รายการ (DEMO)'); }
+  document.getElementById('impText').value=''; document.getElementById('impResult').innerHTML='';
+  refreshAll();
+}
+function addImportedLocal(r){
+  DATA.push({'วันที่':r.date,'เครื่อง':r.machine,'เวลาเริ่ม':'','เวลาจบ':'','ชั่วโมงที่รัน':r.hours,
+    'ลิตรที่เติม':r.liters,'ราคา/ลิตร':r.price,'ต้นทุนรวม (บาท)':+(r.liters*r.price).toFixed(2),
+    'ลิตร/ชม.':+(r.liters/r.hours).toFixed(2),'สาเหตุ':r.cause,'ผู้บันทึก':r.recorder});
+}
+
+/* ===== DASHBOARD ===== */
+function buildDashFilters(){
+  const ms=[...new Set(DATA.map(x=>x['เครื่อง']))].sort();
+  const box=document.getElementById('machineChips'); box.innerHTML='';
+  ['ALL',...ms].forEach(m=>{ const b=document.createElement('button'); b.className='chip'+(m===dMachine?' active':'');
+    b.textContent=m==='ALL'?'ทุกเครื่อง':m; b.onclick=()=>{dMachine=m;buildDashFilters();renderDash();}; box.appendChild(b); });
+  const mo=[...new Set(DATA.map(monthKey))].sort();
+  const sel=document.getElementById('monthSel');
+  sel.innerHTML='<option value="ALL">ทุกเดือน</option>'+mo.map(k=>`<option value="${k}" ${k===dMonth?'selected':''}>${monthLabel(k)}</option>`).join('');
+  sel.onchange=e=>{dMonth=e.target.value;renderDash();};
+}
+function dashRows(){ return DATA.filter(x=>(dMachine==='ALL'||x['เครื่อง']===dMachine)&&(dMonth==='ALL'||monthKey(x)===dMonth)); }
+function renderDash(){
+  const rows=dashRows(), sum=k=>rows.reduce((s,x)=>s+(+x[k]||0),0);
+  document.getElementById('kCost').innerHTML=THB(sum('ต้นทุนรวม (บาท)'))+'<span class="unit">บาท</span>';
+  document.getElementById('kLiters').innerHTML=THB(sum('ลิตรที่เติม'))+'<span class="unit">ลิตร</span>';
+  document.getElementById('kHours').innerHTML=sum('ชั่วโมงที่รัน').toFixed(1)+'<span class="unit">ชม.</span>';
+  document.getElementById('kCount').innerHTML=rows.length+'<span class="unit">ครั้ง</span>';
+  renderTrend(); renderSticks(rows); renderDashTable(rows);
+}
+function renderTrend(){
+  const rows=DATA.filter(x=>dMachine==='ALL'||x['เครื่อง']===dMachine), byM={};
+  rows.forEach(x=>{const k=monthKey(x); byM[k]=byM[k]||{L:0,C:0}; byM[k].L+=+x['ลิตรที่เติม']||0; byM[k].C+=+x['ต้นทุนรวม (บาท)']||0;});
+  const keys=Object.keys(byM).sort(); if(trendChart) trendChart.destroy();
+  trendChart=new Chart(document.getElementById('trendChart'),{
+    data:{labels:keys.map(monthLabel),datasets:[
+      {type:'bar',label:'ลิตร',data:keys.map(k=>byM[k].L),backgroundColor:'rgba(242,163,60,.78)',borderRadius:4,yAxisID:'y'},
+      {type:'line',label:'ต้นทุน (บาท)',data:keys.map(k=>byM[k].C),borderColor:'#E8E4DC',backgroundColor:'#E8E4DC',tension:.3,pointRadius:4,yAxisID:'y1'}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8A8F98',font:{family:'IBM Plex Sans Thai'},boxWidth:12}}},
+      scales:{x:{ticks:{color:'#8A8F98'},grid:{color:'rgba(46,52,61,.6)'}},
+        y:{ticks:{color:'#F2A33C'},grid:{color:'rgba(46,52,61,.6)'},title:{display:true,text:'ลิตร',color:'#8A8F98'}},
+        y1:{position:'right',ticks:{color:'#E8E4DC',callback:v=>THB(v)},grid:{display:false},title:{display:true,text:'บาท',color:'#8A8F98'}}}}
+  });
+}
+function renderSticks(rows){
+  const box=document.getElementById('sticks'); box.innerHTML='';
+  const ms=[...new Set(DATA.map(x=>x['เครื่อง']))].sort();
+  ms.forEach(m=>{
+    const mr=rows.filter(x=>x['เครื่อง']===m);
+    const L=mr.reduce((s,x)=>s+(+x['ลิตรที่เติม']||0),0), H=mr.reduce((s,x)=>s+(+x['ชั่วโมงที่รัน']||0),0);
+    const rate=H>0?L/H:null, rg=rangeOf(m), MAX=Math.max(rg.max*1.3, rate?rate*1.15:rg.max*1.3);
+    const bad=rate!==null&&(rate<rg.min||rate>rg.max), pct=v=>Math.min(100,v/MAX*100);
+    box.insertAdjacentHTML('beforeend',
+      `<div class="stick"><div class="top"><span class="m" title="${nameOf(m)}">${m} · ${nameOf(m).replace(/\s*\(.*\)/,'')}</span>
+        <span class="r ${rate===null?'':(bad?'bad':'good')}">${rate===null?'— ไม่มีข้อมูล':rate.toFixed(1)+' ล./ชม. '+(bad?'⚠':'✓')}</span></div>
+        <div class="track"><div class="band" style="left:${pct(rg.min)}%;width:${pct(rg.max)-pct(rg.min)}%"></div>
+        ${rate!==null?`<div class="needle ${bad?'bad':''}" style="left:calc(${pct(rate)}% - 1px)"></div>`:''}</div>
+        <div class="track-scale"><span>0</span><span>ปกติ ${rg.min}–${rg.max} ล./ชม.</span><span>${Math.round(MAX)}</span></div>
+        ${bad?`<div class="note">นอกช่วงปกติ — ควรตรวจสอบ</div>`:''}</div>`);
+  });
+}
+function renderDashTable(rows){
+  const tb=document.getElementById('tbody');
+  if(!rows.length){ tb.innerHTML='<tr><td colspan="9" class="empty">ไม่มีรายการในช่วงที่เลือก</td></tr>'; return; }
+  tb.innerHTML=[...rows].reverse().map(x=>{
+    const rate=+x['ลิตร/ชม.'], rg=rangeOf(x['เครื่อง']), bad=rate<rg.min||rate>rg.max, cause=x['สาเหตุ']||'';
+    return `<tr><td>${x['วันที่']}</td><td class="num">${x['เครื่อง']}</td><td class="num">${timeCell(x)}</td>
+      <td class="num">${(+x['ชั่วโมงที่รัน']).toFixed(2)}</td><td class="num">${x['ลิตรที่เติม']}</td>
+      <td class="num cost">${THB(x['ต้นทุนรวม (บาท)'])}</td>
+      <td class="num ${bad?'rate-bad':'rate-ok'}">${rate.toFixed(2)}</td>
+      <td><span class="tag ${cause==='ทดสอบ'?'test':'outage'}">${cause}</span></td><td>${x['ผู้บันทึก']||'-'}</td></tr>`;
+  }).join('');
+}
+
+/* ===== REPORT ===== */
+function buildReportFilters(){
+  const ms=[...new Set(DATA.map(x=>x['เครื่อง']))].sort();
+  const box=document.getElementById('rpMachine'); box.innerHTML='';
+  ['ALL',...ms].forEach(m=>{ const b=document.createElement('button'); b.className='chip'+(m===rMachine?' active':'');
+    b.textContent=m==='ALL'?'ทุกเครื่อง':m; b.onclick=()=>{rMachine=m;buildReportFilters();renderReport();}; box.appendChild(b); });
+  const mo=[...new Set(DATA.map(monthKey))].sort();
+  const sel=document.getElementById('rpMonth');
+  sel.innerHTML='<option value="ALL">ทุกเดือน</option>'+mo.map(k=>`<option value="${k}" ${k===rMonth?'selected':''}>${monthLabel(k)}</option>`).join('');
+  sel.onchange=e=>{rMonth=e.target.value;renderReport();};
+}
+function reportRows(){ return DATA.filter(x=>(rMachine==='ALL'||x['เครื่อง']===rMachine)&&(rMonth==='ALL'||monthKey(x)===rMonth)); }
+function renderReport(){
+  const rows=reportRows().slice().sort((a,b)=>{const pa=a['วันที่'].split('/'),pb=b['วันที่'].split('/');return new Date(pa[2],pa[1]-1,pa[0])-new Date(pb[2],pb[1]-1,pb[0]);});
+  const sum=k=>rows.reduce((s,x)=>s+(+x[k]||0),0);
+  const period=rMonth==='ALL'?'ทุกช่วงเวลา':monthLabel(rMonth), scope=rMachine==='ALL'?'ทุกเครื่อง':rMachine+' · '+nameOf(rMachine), now=new Date().toLocaleString('th-TH');
+  let body=rows.map(x=>{const rate=+x['ลิตร/ชม.'],rg=rangeOf(x['เครื่อง']),bad=rate<rg.min||rate>rg.max;
+    return `<tr><td>${x['วันที่']}</td><td>${x['เครื่อง']}</td><td>${timeCell(x)}</td>
+      <td style="text-align:right">${(+x['ชั่วโมงที่รัน']).toFixed(2)}</td><td style="text-align:right">${x['ลิตรที่เติม']}</td>
+      <td style="text-align:right;font-family:var(--mono)">${rate.toFixed(2)}${bad?' ⚠':''}</td>
+      <td style="text-align:right" class="cost">${THB(x['ต้นทุนรวม (บาท)'])}</td><td>${x['สาเหตุ']||''}</td><td>${x['ผู้บันทึก']||'-'}</td></tr>`;}).join('');
+  if(!rows.length) body='<tr><td colspan="9" style="text-align:center;padding:24px;color:#888">ไม่มีรายการในช่วงที่เลือก</td></tr>';
+  document.getElementById('reportSheet').innerHTML=`
+    <div class="rs-head"><div><h1>รายงานการใช้น้ำมันเครื่องกำเนิดไฟฟ้า</h1>
+      <div style="font-size:12px;color:#555;margin-top:4px">Santhiya Collection — ฝ่าย IT / วิศวกรรม</div></div>
+      <div class="meta">ช่วง: ${period}<br>เครื่อง: ${scope}<br>พิมพ์: ${now}</div></div>
+    <div class="rs-sum">
+      <div class="rs-card"><div class="l">ต้นทุนรวม</div><div class="v">${THB(sum('ต้นทุนรวม (บาท)'))} ฿</div></div>
+      <div class="rs-card"><div class="l">น้ำมันที่ใช้</div><div class="v">${THB(sum('ลิตรที่เติม'))} ล.</div></div>
+      <div class="rs-card"><div class="l">ชั่วโมงรันรวม</div><div class="v">${sum('ชั่วโมงที่รัน').toFixed(2)}</div></div>
+      <div class="rs-card"><div class="l">จำนวนครั้ง</div><div class="v">${rows.length}</div></div></div>
+    <table><thead><tr><th>วันที่</th><th>เครื่อง</th><th>เวลา/ระยะ</th>
+      <th style="text-align:right">ชม.</th><th style="text-align:right">ลิตร</th><th style="text-align:right">ล./ชม.</th>
+      <th style="text-align:right">ต้นทุน (฿)</th><th>สาเหตุ</th><th>ผู้บันทึก</th></tr></thead><tbody>${body}</tbody></table>
+    <div class="rs-foot">หมายเหตุ: ต้นทุนคำนวณจากปริมาณน้ำมันที่เติมจริง (วิธีเติมเต็มถัง) • ⚠ = อัตราสิ้นเปลืองนอกช่วงปกติ ควรตรวจสอบ</div>
+    <div style="display:flex;justify-content:flex-end;gap:60px">
+      <div class="sign"><div class="line"></div>ผู้จัดทำ</div><div class="sign"><div class="line"></div>ผู้อนุมัติ</div></div>`;
+}
+
+init();
+</script>
+</body>
+</html>
